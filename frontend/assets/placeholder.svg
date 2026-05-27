@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E9DDCF"/>
+      <stop offset="100%" stop-color="#C9A77D"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#g)"/>
+  <g fill="none" stroke="#8B6B4F" stroke-width="2" opacity="0.45">
+    <path d="M120 280 L120 180 Q120 130 170 130 L230 130 Q280 130 280 180 L280 280 Z"/>
+    <path d="M120 180 L80 220 L80 280 L120 280"/>
+    <path d="M280 180 L320 220 L320 280 L280 280"/>
+    <path d="M170 130 Q170 100 200 100 Q230 100 230 130"/>
+  </g>
+  <text x="200" y="345" font-family="Playfair Display, Georgia, serif" font-size="22" fill="#6F543E" text-anchor="middle" opacity="0.7">Lana &amp; Lino</text>
+</svg>

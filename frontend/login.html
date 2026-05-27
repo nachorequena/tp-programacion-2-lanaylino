@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Iniciar sesión — Lana &amp; Lino</title>
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('lanaylino:theme');
+        var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-theme', saved || (prefersDark ? 'dark' : 'light'));
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/pages.css" />
+
+  <link rel="icon" type="image/svg+xml" href="assets/placeholder.svg" />
+</head>
+<body class="auth-body">
+  <main class="auth-page">
+    <aside class="auth-page__brand">
+      <a href="index.html" class="auth-page__logo">
+        Lana <span class="brand__ampersand">&amp;</span> Lino
+      </a>
+      <div class="auth-page__pitch">
+        <h2>Bienvenido de vuelta</h2>
+        <p>Entrá a tu cuenta para acceder a tus favoritos, tu carrito y tus datos.</p>
+      </div>
+      <p class="auth-page__back">
+        <a href="index.html">
+          <i data-lucide="arrow-left"></i>
+          Volver al catálogo
+        </a>
+      </p>
+    </aside>
+
+    <section class="auth-page__panel">
+      <div class="auth-page__form-wrap">
+        <h1 class="auth-page__title">Iniciar sesión</h1>
+        <p class="auth-page__subtitle">¿Es tu primera vez? <a href="registro.html">Creá tu cuenta</a>.</p>
+
+        <form class="form" data-login-form>
+          <div class="form-field">
+            <label class="form-field__label" for="email">Email</label>
+            <input type="email" id="email" name="email" class="form-control" required autocomplete="email" />
+          </div>
+          <div class="form-field">
+            <label class="form-field__label" for="password">Contraseña</label>
+            <input type="password" id="password" name="password" class="form-control" required minlength="4" autocomplete="current-password" />
+          </div>
+          <div class="form-field__error" data-error></div>
+          <button type="submit" class="btn btn--primary btn--lg btn--block" data-submit>Ingresar</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script type="module" src="js/pages/login.js"></script>
+  <script>
+    if (window.lucide) window.lucide.createIcons({ nameAttr: 'data-lucide' });
+  </script>
+</body>
+</html>

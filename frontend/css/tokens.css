@@ -1,0 +1,89 @@
+:root,
+:root[data-theme="light"] {
+  --color-bg: #F7F1E8;
+  --color-bg-secondary: #E9DDCF;
+  --color-surface: #FFFFFF;
+  --color-primary: #8B6B4F;
+  --color-primary-hover: #6F543E;
+  --color-secondary: #A67C52;
+  --color-text: #2E2A27;
+  --color-text-muted: #6B625B;
+  --color-accent-dark: #1F1B18;
+  --color-accent-soft: #C9A77D;
+  --color-border: rgba(46, 42, 39, 0.12);
+  --color-border-strong: rgba(46, 42, 39, 0.24);
+  --color-shadow: rgba(31, 27, 24, 0.08);
+  --color-shadow-strong: rgba(31, 27, 24, 0.18);
+  --color-overlay: rgba(31, 27, 24, 0.5);
+  --color-success: #4F7A55;
+  --color-danger: #B85A4A;
+  --color-warning: #C9A155;
+  --color-info: #5577A6;
+
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --text-4xl: 2.5rem;
+  --text-5xl: 3.5rem;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+
+  --container-max: 1280px;
+  --container-narrow: 720px;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+
+  --shadow-sm: 0 1px 2px var(--color-shadow);
+  --shadow-md: 0 4px 12px var(--color-shadow);
+  --shadow-lg: 0 12px 32px var(--color-shadow-strong);
+
+  --transition-fast: 120ms ease;
+  --transition: 200ms ease;
+  --transition-slow: 320ms ease;
+
+  --header-height: 72px;
+  --z-header: 100;
+  --z-modal: 200;
+  --z-toast: 300;
+}
+
+:root[data-theme="dark"] {
+  --color-bg: #15110F;
+  --color-bg-secondary: #221B17;
+  --color-surface: #2B221D;
+  --color-primary: #C9A77D;
+  --color-primary-hover: #DDB98E;
+  --color-secondary: #A67C52;
+  --color-text: #F0E8DE;
+  --color-text-muted: #A89E94;
+  --color-accent-dark: #F7F1E8;
+  --color-accent-soft: #6B4F3A;
+  --color-border: rgba(247, 241, 232, 0.12);
+  --color-border-strong: rgba(247, 241, 232, 0.24);
+  --color-shadow: rgba(0, 0, 0, 0.5);
+  --color-shadow-strong: rgba(0, 0, 0, 0.7);
+  --color-overlay: rgba(0, 0, 0, 0.7);
+  --color-success: #7BA982;
+  --color-danger: #D77B6C;
+  --color-warning: #DDB98E;
+  --color-info: #8AA9D0;
+}

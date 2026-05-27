@@ -1,0 +1,17 @@
+# Dependencias
+backend/node_modules/
+
+# Variables de entorno
+backend/.env
+.env
+
+# Directorios internos de herramientas
+.claude/
+.playwright-mcp/
+
+# Capturas de pantalla de desarrollo
+*.png
+
+# Sistema operativo
+.DS_Store
+Thumbs.db

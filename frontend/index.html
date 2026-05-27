@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lana &amp; Lino — Indumentaria</title>
+  <meta name="description" content="Lana &amp; Lino: indumentaria con identidad. Prendas hechas para durar, con materiales nobles y diseño atemporal." />
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('lanaylino:theme');
+        var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var theme = saved || (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/pages.css" />
+
+  <link rel="icon" type="image/svg+xml" href="assets/placeholder.svg" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero__inner">
+        <div class="hero__text">
+          <span class="hero__eyebrow">
+            <i data-lucide="sparkles" style="width:14px;height:14px;"></i>
+            Otoño / Invierno 2026
+          </span>
+          <h1 class="hero__title">
+            Prendas <em>nobles</em>,<br />
+            hechas para durar.
+          </h1>
+          <p class="hero__lead">
+            Tejidos de lana cruda y lino orgánico, cortes atemporales y un fitting que
+            se adapta a tu vida. Lana &amp; Lino diseña lo esencial: poco, bien hecho,
+            para siempre.
+          </p>
+          <div class="hero__cta">
+            <a href="#catalogo" class="btn btn--primary btn--lg">
+              <i data-lucide="shopping-bag"></i>
+              Ver catálogo
+            </a>
+            <a href="#historia" class="btn btn--secondary btn--lg">
+              <i data-lucide="book-open"></i>
+              Nuestra historia
+            </a>
+          </div>
+          <div class="hero__stats">
+            <div>
+              <span class="hero__stat-value">100%</span>
+              <span class="hero__stat-label">Fibras naturales</span>
+            </div>
+            <div>
+              <span class="hero__stat-value">+12</span>
+              <span class="hero__stat-label">Años de oficio</span>
+            </div>
+            <div>
+              <span class="hero__stat-value">3</span>
+              <span class="hero__stat-label">Cuotas sin interés</span>
+            </div>
+          </div>
+        </div>
+        <div class="hero__art" aria-hidden="true">
+          <img src="assets/placeholder.svg" alt="" />
+        </div>
+      </div>
+    </section>
+
+    <section id="catalogo" class="catalog">
+      <div class="container">
+        <div class="catalog__header">
+          <div>
+            <h2 class="catalog__title" data-catalog-title>Nuestros productos</h2>
+            <p class="catalog__meta" data-grid-meta>Cargando productos…</p>
+          </div>
+          <button type="button" class="btn btn--ghost btn--sm" data-clear-filters>
+            <i data-lucide="rotate-ccw"></i>
+            Limpiar filtros
+          </button>
+        </div>
+
+        <div class="catalog__layout">
+          <aside class="filters" aria-label="Filtros del catálogo">
+            <div class="filters__group">
+              <h4>Género</h4>
+              <div class="filters__options" data-filter-genero></div>
+            </div>
+            <div class="filters__group">
+              <h4>Categoría</h4>
+              <div class="filters__options" data-filter-categoria></div>
+            </div>
+            <div class="filters__group">
+              <h4>Color</h4>
+              <div class="filters__options" data-filter-color></div>
+            </div>
+          </aside>
+
+          <div class="product-grid" data-grid></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script type="module">
+    import { renderHeader } from './js/components/header.js';
+    import { renderFooter } from './js/components/footer.js';
+
+    renderHeader('#site-header');
+    renderFooter('#site-footer');
+
+    if (window.lucide) window.lucide.createIcons({ nameAttr: 'data-lucide' });
+  </script>
+  <script type="module" src="js/pages/catalogo.js"></script>
+</body>
+</html>

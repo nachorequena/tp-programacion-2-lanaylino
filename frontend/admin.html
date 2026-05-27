@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestionar — Lana &amp; Lino</title>
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('lanaylino:theme');
+        var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-theme', saved || (prefersDark ? 'dark' : 'light'));
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/pages.css" />
+
+  <link rel="icon" type="image/svg+xml" href="assets/placeholder.svg" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <section class="catalog">
+      <div class="container">
+        <div class="catalog__header">
+          <div>
+            <h1 class="catalog__title">Panel de administración</h1>
+            <p class="catalog__meta">Crear productos, gestionar stock y categorías.</p>
+          </div>
+        </div>
+        <div data-root>
+          <div class="spinner"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script type="module">
+    import { renderHeader } from './js/components/header.js';
+    import { renderFooter } from './js/components/footer.js';
+    renderHeader('#site-header');
+    renderFooter('#site-footer');
+    if (window.lucide) window.lucide.createIcons({ nameAttr: 'data-lucide' });
+  </script>
+  <script type="module" src="js/pages/admin.js"></script>
+</body>
+</html>
