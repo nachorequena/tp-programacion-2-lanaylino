@@ -94,9 +94,29 @@ function buildHeaderHTML() {
             <span>Ingresar</span>
           </a>
         `}
+        <button type="button" class="icon-btn site-header__search-toggle" data-mobile-search-toggle aria-label="Buscar">
+          <i data-lucide="search"></i>
+        </button>
         <button type="button" class="icon-btn" data-theme-toggle aria-label="Cambiar tema">
           <i data-lucide="${themeIcon}"></i>
         </button>
+      </div>
+    </div>
+
+    <div class="site-header__mobile-search" data-mobile-search-bar hidden>
+      <div class="container">
+        <form class="search-form search-form--mobile" data-mobile-search-form role="search">
+          <input
+            type="search"
+            name="q"
+            placeholder="Buscar productos..."
+            aria-label="Buscar productos"
+            data-mobile-search-input
+          />
+          <button type="submit" class="search-form__submit" aria-label="Buscar">
+            <i data-lucide="search"></i>
+          </button>
+        </form>
       </div>
     </div>
   `;
@@ -114,12 +134,32 @@ async function populateCategoriesDropdown(dropdownEl) {
 function bindHeader(headerEl) {
   const searchForm = headerEl.querySelector('[data-search-form]');
   const searchInput = headerEl.querySelector('[data-search-input]');
-  const params = new URLSearchParams(window.location.search);
-  if (params.has('q') && searchInput) searchInput.value = params.get('q') || '';
+  const mobileSearchBar = headerEl.querySelector('[data-mobile-search-bar]');
+  const mobileSearchToggle = headerEl.querySelector('[data-mobile-search-toggle]');
+  const mobileSearchForm = headerEl.querySelector('[data-mobile-search-form]');
+  const mobileSearchInput = headerEl.querySelector('[data-mobile-search-input]');
+
+  const currentQ = new URLSearchParams(window.location.search).get('q') || '';
+  if (searchInput) searchInput.value = currentQ;
+  if (mobileSearchInput) mobileSearchInput.value = currentQ;
 
   searchForm?.addEventListener('submit', (e) => {
     e.preventDefault();
     const q = (searchInput?.value || '').trim();
+    const target = new URL('index.html', window.location.href);
+    if (q) target.searchParams.set('q', q);
+    window.location.href = target.toString();
+  });
+
+  mobileSearchToggle?.addEventListener('click', () => {
+    const isHidden = mobileSearchBar.hasAttribute('hidden');
+    mobileSearchBar.toggleAttribute('hidden', !isHidden);
+    if (isHidden) setTimeout(() => mobileSearchInput?.focus(), 50);
+  });
+
+  mobileSearchForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const q = (mobileSearchInput?.value || '').trim();
     const target = new URL('index.html', window.location.href);
     if (q) target.searchParams.set('q', q);
     window.location.href = target.toString();

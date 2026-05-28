@@ -698,3 +698,59 @@ textarea.form-control {
   background-color: var(--color-primary);
   color: #FFFFFF;
 }
+
+/* ============ Mobile search ============ */
+.site-header__search-toggle {
+  display: none;
+}
+
+.site-header__mobile-search {
+  border-top: 1px solid var(--color-border);
+  padding: var(--space-2) 0;
+  background-color: var(--color-bg);
+}
+
+.site-header__mobile-search[hidden] {
+  display: none !important;
+}
+
+.site-header__mobile-search .search-form--mobile {
+  max-width: none;
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .site-header__search-toggle {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 480px) {
+  :root {
+    --header-height: 60px;
+  }
+
+  .brand {
+    font-size: var(--text-xl);
+  }
+
+  .site-header__inner {
+    gap: var(--space-2);
+  }
+
+  .toast {
+    min-width: 0;
+    width: calc(100vw - 32px);
+    max-width: 100%;
+  }
+
+  .toast-stack {
+    right: 16px;
+    left: 16px;
+    max-width: none;
+  }
+
+  .modal-overlay {
+    padding: var(--space-3);
+  }
+}

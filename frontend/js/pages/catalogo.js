@@ -263,6 +263,21 @@ async function init() {
   const clearBtn = document.querySelector('[data-clear-filters]');
   if (clearBtn) clearBtn.addEventListener('click', resetFilters);
 
+  const filtersToggle = document.querySelector('[data-filters-toggle]');
+  const filtersPanel = document.querySelector('[data-filters-panel]');
+  if (filtersToggle && filtersPanel) {
+    // Start collapsed on mobile
+    if (window.innerWidth <= 880) {
+      filtersPanel.setAttribute('data-open', 'false');
+    }
+    filtersToggle.addEventListener('click', () => {
+      const isOpen = filtersPanel.getAttribute('data-open') !== 'false';
+      filtersPanel.setAttribute('data-open', isOpen ? 'false' : 'true');
+      filtersToggle.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+      filtersToggle.setAttribute('data-active', isOpen ? 'false' : 'true');
+    });
+  }
+
   loadInventoryColors();
 }
 

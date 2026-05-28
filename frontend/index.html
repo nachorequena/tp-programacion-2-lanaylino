@@ -88,14 +88,20 @@
             <h2 class="catalog__title" data-catalog-title>Nuestros productos</h2>
             <p class="catalog__meta" data-grid-meta>Cargando productos…</p>
           </div>
-          <button type="button" class="btn btn--ghost btn--sm" data-clear-filters>
-            <i data-lucide="rotate-ccw"></i>
-            Limpiar filtros
-          </button>
+          <div style="display:flex;gap:var(--space-2);flex-wrap:wrap;">
+            <button type="button" class="btn btn--secondary btn--sm filters__mobile-toggle" data-filters-toggle aria-expanded="false">
+              <i data-lucide="sliders-horizontal"></i>
+              Filtros
+            </button>
+            <button type="button" class="btn btn--ghost btn--sm" data-clear-filters>
+              <i data-lucide="rotate-ccw"></i>
+              Limpiar filtros
+            </button>
+          </div>
         </div>
 
         <div class="catalog__layout">
-          <aside class="filters" aria-label="Filtros del catálogo">
+          <aside class="filters" data-filters-panel aria-label="Filtros del catálogo">
             <div class="filters__group">
               <h4>Género</h4>
               <div class="filters__options" data-filter-genero></div>
