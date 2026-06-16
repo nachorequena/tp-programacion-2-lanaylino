@@ -239,11 +239,11 @@ async function confirmPayment(e) {
   await Promise.all(removals);
 
   openModal({
-    title: '¡Pago aprobado!',
+    title: 'Pago aprobado con éxito',
     body: `
       <div class="payment-success">
         <div class="payment-success__icon"><i data-lucide="check"></i></div>
-        <p>Tu compra fue procesada con éxito. Te enviamos los detalles a tu email.</p>
+        <p>Pago aprobado con éxito. Te enviamos los detalles a tu email.</p>
         <p class="payment-success__total">${formatPrice(state.total)}</p>
         <button type="button" class="btn btn--primary btn--lg btn--block" data-success-continue>
           Volver al catálogo
