@@ -1,5 +1,29 @@
+/**
+ * product-card.js — Tarjeta de producto reutilizable (catálogo y favoritos).
+ *
+ * createProductCard(producto, opts) devuelve un nodo <article> con imagen, categoría,
+ * título, precio y acciones. Recibe callbacks para mantenerse desacoplada de la página:
+ *   - onFavorite(producto, btn) : click en el corazón
+ *   - onAddToCart(producto)     : click en "Elegir" (suele llevar al detalle)
+ *   - isFavorito / showFavorite : estado y visibilidad del corazón
+ */
 import { escapeHTML, formatPrice, imageOrPlaceholder } from '../utils/format.js';
 
+/**
+ * Construye y devuelve la tarjeta de un producto como nodo <article> listo para insertar.
+ * Todos los datos del producto se escapan con escapeHTML al armar el HTML. La imagen tiene
+ * fallback doble: imageOrPlaceholder() para URL vacía y onerror para URL rota.
+ * Los handlers se enganchan acá pero la lógica la pone la página vía callbacks, así la
+ * tarjeta sirve igual en el catálogo (agregar) que en favoritos (quitar).
+ *
+ * @param {Object} producto - debe tener idProducto, producto (nombre), precio, imagen, categoria, genero.
+ * @param {Object} [opts]
+ * @param {boolean} [opts.isFavorito=false] - pinta el corazón como activo.
+ * @param {(producto:Object, btn:HTMLElement) => void} [opts.onFavorite] - click en el corazón.
+ * @param {(producto:Object) => void} [opts.onAddToCart] - click en "Elegir".
+ * @param {boolean} [opts.showFavorite=true] - muestra u oculta el botón de favorito.
+ * @returns {HTMLElement} el <article> de la tarjeta.
+ */
 export function createProductCard(producto, {
   isFavorito = false,
   onFavorite,
@@ -51,6 +75,7 @@ export function createProductCard(producto, {
     </div>
   `;
 
+  // Corazón de favorito: preventDefault + stopPropagation para no disparar el link de la tarjeta.
   const favBtn = card.querySelector('[data-fav-btn]');
   if (favBtn && onFavorite) {
     favBtn.addEventListener('click', (e) => {
@@ -60,6 +85,7 @@ export function createProductCard(producto, {
     });
   }
 
+  // Botón "Elegir": delega en el callback de la página (normalmente ir al detalle).
   const addBtn = card.querySelector('[data-add-btn]');
   if (addBtn && onAddToCart) {
     addBtn.addEventListener('click', (e) => {
@@ -71,6 +97,11 @@ export function createProductCard(producto, {
   return card;
 }
 
+/**
+ * Reinicializa los iconos de Lucide. Se llama después de insertar tarjetas en el DOM,
+ * ya que Lucide reemplaza los <i data-lucide> existentes al momento de ejecutarse.
+ * @param {Document|HTMLElement} [scope=document]
+ */
 export function refreshProductCardIcons(scope = document) {
   if (window.lucide) window.lucide.createIcons({ nameAttr: 'data-lucide' });
 }

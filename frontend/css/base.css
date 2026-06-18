@@ -1,3 +1,11 @@
+/*
+ * base.css — Reset y estilos globales.
+ *
+ * Normaliza el navegador (box-sizing, márgenes), define tipografía base, encabezados,
+ * enlaces, imágenes y controles de formulario. Incluye helpers transversales como
+ * `.container`, `.sr-only`, estilos de foco accesible y los breakpoints tipográficos
+ * generales. Es la capa que se carga después de tokens.css y antes de los componentes.
+ */
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -8,6 +16,11 @@ html {
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
+  /* Recorta el desborde horizontal del menú lateral móvil (queda fuera de pantalla con
+     translateX cuando está cerrado). Va en <html> y no en <body> porque el drawer es
+     position: fixed y se recorta respecto al viewport, que controla el elemento raíz.
+     Se usa `clip` (no `hidden`) para no crear contenedor de scroll y no romper el header sticky. */
+  overflow-x: clip;
 }
 
 body {

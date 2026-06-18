@@ -1,10 +1,28 @@
+/**
+ * header.js — Cabecera dinámica compartida por todas las pantallas.
+ *
+ * Se re-renderiza según el estado de sesión (evento `authchange`): muestra el chip de
+ * usuario y el botón "Gestionar" solo a admins, o el botón "Ingresar" si no hay sesión.
+ *
+ * Incluye:
+ *   - Buscador (siempre navega a index.html?q=...).
+ *   - Menú desplegable de categorías (derivadas de obtenerProductos, cacheadas en sessionStorage).
+ *   - Búsqueda móvil colapsable (tablets) y menú hamburguesa con drawer lateral (celulares).
+ *   - Toggle de tema claro/oscuro.
+ */
 import { getUser, isAdmin, isLogged, logout } from './auth-guard.js';
 import { bindThemeToggle, getCurrentTheme } from './theme.js';
 import { productosApi } from '../api/productos.api.js';
 import { escapeHTML } from '../utils/format.js';
 
+// Clave de cache (sessionStorage) para las categorías derivadas del catálogo.
 const CACHE_KEY = 'lanaylino:categorias';
 
+/**
+ * Lee las categorías cacheadas en sessionStorage. Devuelve el array o null si no hay
+ * cache o el JSON está corrupto (se ignora el error y se vuelve a calcular).
+ * @returns {string[]|null}
+ */
 function getCategoriesFromCache() {
   try {
     const raw = sessionStorage.getItem(CACHE_KEY);
@@ -14,6 +32,12 @@ function getCategoriesFromCache() {
   }
 }
 
+/**
+ * Devuelve la lista de categorías para el menú. Como obtenerCategorias requiere token,
+ * acá se derivan del campo `categoria` de obtenerProductos (endpoint público) y se cachean
+ * en sessionStorage para no repetir la llamada en cada navegación.
+ * @returns {Promise<string[]>} categorías únicas y ordenadas.
+ */
 async function loadCategories() {
   const cached = getCategoriesFromCache();
   if (cached) return cached;
@@ -24,6 +48,13 @@ async function loadCategories() {
   return unique;
 }
 
+/**
+ * Genera el HTML completo del header según el estado de sesión: buscador, menú de
+ * categorías, iconos (favoritos/carrito), chip de usuario o botón "Ingresar", botón
+ * "Gestionar" solo para admins, toggle de tema, y el drawer móvil con su overlay.
+ * Los datos del usuario se escapan con escapeHTML.
+ * @returns {string}
+ */
 function buildHeaderHTML() {
   const user = getUser();
   const logged = isLogged();
@@ -215,6 +246,12 @@ function buildHeaderHTML() {
   `;
 }
 
+/**
+ * Rellena el desplegable de categorías agregando un link por cada una (además de
+ * "Todos los productos" que ya viene en el HTML). Cada link filtra el catálogo por
+ * query string. No hace nada si no hay categorías.
+ * @param {HTMLElement} dropdownEl
+ */
 async function populateCategoriesDropdown(dropdownEl) {
   const categories = await loadCategories();
   if (!categories.length) return;
@@ -224,10 +261,17 @@ async function populateCategoriesDropdown(dropdownEl) {
   dropdownEl.insertAdjacentHTML('beforeend', items);
 }
 
+/**
+ * Engancha toda la interacción del header sobre el nodo ya renderizado: buscadores
+ * (desktop, barra móvil y drawer), menú de categorías, toggles de tema, logout y la
+ * apertura/cierre del drawer móvil. Se llama cada vez que se (re)renderiza el header.
+ * @param {HTMLElement} headerEl
+ */
 function bindHeader(headerEl) {
+  // Precarga los tres buscadores con el término actual de la URL (si la página es el catálogo).
   const currentQ = new URLSearchParams(window.location.search).get('q') || '';
 
-  /* ---- Desktop search ---- */
+  /* ---- Desktop search ---- (siempre navega al catálogo con ?q=) */
   const searchForm = headerEl.querySelector('[data-search-form]');
   const searchInput = headerEl.querySelector('[data-search-input]');
   if (searchInput) searchInput.value = currentQ;
@@ -239,7 +283,7 @@ function bindHeader(headerEl) {
     window.location.href = target.toString();
   });
 
-  /* ---- Mobile search bar (tablets) ---- */
+  /* ---- Mobile search bar (tablets) ---- barra colapsable que despliega el icono de lupa */
   const mobileSearchBar = headerEl.querySelector('[data-mobile-search-bar]');
   const mobileSearchToggle = headerEl.querySelector('[data-mobile-search-toggle]');
   const mobileSearchForm = headerEl.querySelector('[data-mobile-search-form]');
@@ -259,13 +303,13 @@ function bindHeader(headerEl) {
     window.location.href = target.toString();
   });
 
-  /* ---- Category dropdown ---- */
+  /* ---- Category dropdown ---- abre/cierra con click y se cierra al hacer click afuera */
   const categoryMenu = headerEl.querySelector('[data-category-menu]');
   const categoryTrigger = headerEl.querySelector('[data-category-trigger]');
   const categoryDropdown = headerEl.querySelector('[data-category-dropdown]');
   if (categoryMenu && categoryTrigger) {
     categoryTrigger.addEventListener('click', (e) => {
-      e.stopPropagation();
+      e.stopPropagation(); // evita que el listener de "click afuera" lo cierre al instante
       const open = categoryMenu.getAttribute('data-open') === 'true';
       categoryMenu.setAttribute('data-open', open ? 'false' : 'true');
       categoryTrigger.setAttribute('aria-expanded', open ? 'false' : 'true');
@@ -287,12 +331,13 @@ function bindHeader(headerEl) {
   const logoutBtn = headerEl.querySelector('[data-logout-btn]');
   logoutBtn?.addEventListener('click', () => logout('index.html'));
 
-  /* ---- Nav drawer ---- */
+  /* ---- Nav drawer ---- menú lateral móvil (se abre con la hamburguesa) */
   const drawer = headerEl.querySelector('[data-nav-drawer]');
   const drawerOverlay = headerEl.querySelector('[data-drawer-overlay]');
   const hamburger = headerEl.querySelector('[data-hamburger]');
   const drawerClose = headerEl.querySelector('[data-drawer-close]');
 
+  // Abre el drawer: lo desliza, muestra el overlay y bloquea el scroll del fondo.
   function openDrawer() {
     drawer.setAttribute('data-open', 'true');
     drawerOverlay.setAttribute('data-open', 'true');
@@ -301,6 +346,7 @@ function bindHeader(headerEl) {
     document.body.style.overflow = 'hidden';
   }
 
+  // Cierra el drawer y restaura el scroll. Lo invocan la X, el overlay, Escape y el logout.
   function closeDrawer() {
     drawer.setAttribute('data-open', 'false');
     drawerOverlay.setAttribute('data-open', 'false');
@@ -313,10 +359,11 @@ function bindHeader(headerEl) {
   drawerClose?.addEventListener('click', closeDrawer);
   drawerOverlay?.addEventListener('click', closeDrawer);
 
+  // Cierre con Escape para accesibilidad.
   const _escHandler = (e) => { if (e.key === 'Escape') closeDrawer(); };
   document.addEventListener('keydown', _escHandler);
 
-  /* ---- Drawer search ---- */
+  /* ---- Drawer search ---- buscador dentro del menú lateral */
   const drawerSearchForm = headerEl.querySelector('[data-drawer-search-form]');
   const drawerSearchInput = headerEl.querySelector('[data-drawer-search-input]');
   if (drawerSearchInput) drawerSearchInput.value = currentQ;
@@ -340,6 +387,11 @@ function bindHeader(headerEl) {
   });
 }
 
+/**
+ * Renderiza (o re-renderiza) el header dentro del contenedor indicado: arma el HTML,
+ * engancha los eventos y crea los iconos. Cada página la llama una vez al cargar.
+ * @param {string} [targetSelector='#site-header']
+ */
 export function renderHeader(targetSelector = '#site-header') {
   const target = document.querySelector(targetSelector);
   if (!target) return;
@@ -349,6 +401,8 @@ export function renderHeader(targetSelector = '#site-header') {
   if (window.lucide) window.lucide.createIcons({ nameAttr: 'data-lucide' });
 }
 
+// Cuando cambia la sesión (login/logout en cualquier parte) se vuelve a pintar el header
+// para reflejar el nuevo estado (chip de usuario, botón admin, etc.).
 document.addEventListener('authchange', () => {
   const target = document.querySelector('#site-header');
   if (target) renderHeader('#site-header');

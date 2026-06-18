@@ -1,3 +1,10 @@
+/**
+ * perfil.js — Página de perfil del usuario (perfil.html).
+ *
+ * Requiere sesión. Precarga los datos con obtenerDatosUsuario, permite editarlos (con
+ * validación en cliente) y los guarda con modificarUsuario. Reenvía el rol actual sin
+ * tocarlo y refresca la sesión local para que el header muestre el nombre actualizado.
+ */
 import { usuariosApi } from '../api/usuarios.api.js';
 import { isLogged, getUser, saveSession, getToken } from '../components/auth-guard.js';
 import { openAuthModal } from '../components/auth-modal.js';
@@ -5,8 +12,9 @@ import { toast } from '../components/toast.js';
 import { escapeHTML } from '../utils/format.js';
 import { validateEmail, validatePassword, validateRequired, validatePhone, firstError } from '../utils/validate.js';
 
-const root = document.querySelector('[data-root]');
+const root = document.querySelector('[data-root]'); // contenedor del formulario / estados
 
+/** Estado "sin sesión": invita a loguear y recarga el perfil al hacerlo. */
 function renderLoginRequired() {
   root.innerHTML = `
     <div class="empty-state">
@@ -23,6 +31,12 @@ function renderLoginRequired() {
   if (window.lucide) window.lucide.createIcons({ nameAttr: 'data-lucide' });
 }
 
+/**
+ * Renderiza la tarjeta de perfil con el formulario precargado y engancha sus eventos:
+ * "Descartar" vuelve a pintar el form con los datos originales y "Guardar" valida y
+ * persiste los cambios. Todos los datos se escapan con escapeHTML.
+ * @param {Object} usuario - datos actuales del usuario (incluye rol y password).
+ */
 function renderForm(usuario) {
   root.innerHTML = `
     <div class="profile-card">
@@ -80,8 +94,10 @@ function renderForm(usuario) {
   const errorEl = root.querySelector('[data-error]');
   const submitBtn = root.querySelector('[data-submit]');
 
+  // "Descartar": re-renderiza el form con los datos originales, perdiendo lo tipeado.
   root.querySelector('[data-reset]').addEventListener('click', () => renderForm(usuario));
 
+  // "Guardar": valida, arma el payload y persiste con modificarUsuario.
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     errorEl.textContent = '';
@@ -101,6 +117,7 @@ function renderForm(usuario) {
     }
 
     submitBtn.disabled = true;
+    // Se reenvía el rol actual sin tocarlo: el backend espera el objeto completo.
     const payload = {
       nombre: data.nombre.trim(),
       apellido: data.apellido.trim(),
@@ -117,6 +134,7 @@ function renderForm(usuario) {
       errorEl.textContent = res.error || 'No pudimos guardar los cambios.';
       return;
     }
+    // Refresca la sesión local con el nombre nuevo para que el header lo muestre al instante.
     saveSession({
       jwt: getToken(),
       id_usuario: sess.id,
@@ -131,6 +149,10 @@ function renderForm(usuario) {
   if (window.lucide) window.lucide.createIcons({ nameAttr: 'data-lucide' });
 }
 
+/**
+ * Punto de entrada. Sin sesión muestra el CTA de login. Con sesión trae los datos del
+ * usuario (obtenerDatosUsuario, primera fila), arma el objeto y renderiza el formulario.
+ */
 async function init() {
   if (!isLogged()) {
     renderLoginRequired();
@@ -158,5 +180,6 @@ async function init() {
   renderForm(usuario);
 }
 
+// Recargar al cambiar la sesión y al iniciar la página.
 document.addEventListener('authchange', init);
 init();

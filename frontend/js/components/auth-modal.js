@@ -1,9 +1,29 @@
+/**
+ * auth-modal.js — Modal con pestañas de login / registro.
+ *
+ * Es la pieza clave del patrón "auth-gating": cuando un usuario sin sesión intenta una
+ * acción protegida (agregar al carrito, marcar favorito, pagar), en vez de redirigir se
+ * abre este modal. Al loguearse, ejecuta el callback `onSuccess` para retomar la acción.
+ *
+ *   openAuthModal({ defaultTab, onSuccess, title }) -> { close }
+ *
+ * Valida los campos en el cliente (validate.js) antes de llamar al backend, y tras un
+ * registro exitoso inicia sesión automáticamente.
+ */
 import { authApi } from '../api/auth.api.js';
 import { saveSession } from './auth-guard.js';
 import { openModal, closeModal } from './modal.js';
 import { toast } from './toast.js';
 import { validateEmail, validatePassword, validateRequired, validatePhone, firstError } from '../utils/validate.js';
 
+/**
+ * Arma el contenido del modal: las dos pestañas y los dos formularios (login y registro).
+ * El formulario que no corresponde a la pestaña inicial arranca con [hidden].
+ * Devuelve un contenedor suelto (aún sin eventos); openModal lo inserta y openAuthModal
+ * engancha los listeners.
+ * @param {'login'|'registro'} defaultTab - pestaña visible al abrir.
+ * @returns {HTMLDivElement}
+ */
 function buildBody(defaultTab) {
   const wrap = document.createElement('div');
   wrap.innerHTML = `
@@ -66,6 +86,12 @@ function buildBody(defaultTab) {
   return wrap;
 }
 
+/**
+ * Cambia la pestaña visible: marca el tab activo, muestra el form correspondiente (oculta
+ * el otro con [hidden]) y limpia los mensajes de error de ambos.
+ * @param {HTMLElement} modalEl - raíz del modal.
+ * @param {'login'|'registro'} tab
+ */
 function switchTab(modalEl, tab) {
   modalEl.querySelectorAll('.auth-modal__tab').forEach((b) => {
     b.setAttribute('data-active', String(b.dataset.tab === tab));
@@ -78,6 +104,13 @@ function switchTab(modalEl, tab) {
   });
 }
 
+/**
+ * Pone/saca el estado "cargando" de un botón de submit mientras se espera al backend.
+ * Guarda el texto original en un data-attribute para poder restaurarlo, y deshabilita el
+ * botón para evitar envíos dobles.
+ * @param {HTMLButtonElement|null} btn
+ * @param {boolean} loading
+ */
 function setButtonLoading(btn, loading) {
   if (!btn) return;
   if (loading) {
@@ -90,6 +123,17 @@ function setButtonLoading(btn, loading) {
   }
 }
 
+/**
+ * Abre el modal de autenticación y conecta toda la interacción: cambio de pestañas,
+ * validación + envío del login y del registro. Tras un login (o registro con auto-login)
+ * exitoso, guarda la sesión, cierra el modal y ejecuta onSuccess para reanudar la acción
+ * que el usuario quería hacer.
+ * @param {Object} [opts]
+ * @param {'login'|'registro'} [opts.defaultTab='login'] - pestaña inicial.
+ * @param {(ctx:{user:Object}) => void} [opts.onSuccess]  - callback al autenticar con éxito.
+ * @param {string} [opts.title] - título del modal (si no, se deriva de la pestaña).
+ * @returns {{close: Function}}
+ */
 export function openAuthModal({ defaultTab = 'login', onSuccess, title } = {}) {
   const body = buildBody(defaultTab);
   const { modalEl, close } = openModal({
@@ -98,6 +142,7 @@ export function openAuthModal({ defaultTab = 'login', onSuccess, title } = {}) {
     size: 'md',
   });
 
+  // Click en cada pestaña: alterna formularios y actualiza el título del modal.
   modalEl.querySelectorAll('.auth-modal__tab').forEach((tabBtn) => {
     tabBtn.addEventListener('click', () => {
       const next = tabBtn.dataset.tab;
@@ -107,6 +152,7 @@ export function openAuthModal({ defaultTab = 'login', onSuccess, title } = {}) {
     });
   });
 
+  // --- Submit del formulario de LOGIN ---
   const loginForm = modalEl.querySelector('[data-form="login"]');
   loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -114,6 +160,7 @@ export function openAuthModal({ defaultTab = 'login', onSuccess, title } = {}) {
     const errorEl = modalEl.querySelector('[data-error="login"]');
     errorEl.textContent = '';
 
+    // Validación en cliente antes de llamar al backend; el error se muestra en el form.
     const err = validateEmail(data.email) || validateRequired(data.password, 'La contraseña');
     if (err) {
       errorEl.textContent = err;
@@ -144,6 +191,7 @@ export function openAuthModal({ defaultTab = 'login', onSuccess, title } = {}) {
     if (typeof onSuccess === 'function') onSuccess({ user });
   });
 
+  // --- Submit del formulario de REGISTRO ---
   const registroForm = modalEl.querySelector('[data-form="registro"]');
   registroForm.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -151,6 +199,7 @@ export function openAuthModal({ defaultTab = 'login', onSuccess, title } = {}) {
     const errorEl = modalEl.querySelector('[data-error="registro"]');
     errorEl.textContent = '';
 
+    // Valida todos los campos y corta en el primer error.
     const err = firstError(
       validateRequired(data.nombre, 'El nombre'),
       validateRequired(data.apellido, 'El apellido'),
@@ -176,6 +225,7 @@ export function openAuthModal({ defaultTab = 'login', onSuccess, title } = {}) {
       return;
     }
 
+    // Registro OK: intentamos loguear automáticamente para no pedir los datos de nuevo.
     toast.success('Cuenta creada. Iniciamos sesión por vos.');
     const loginRes = await authApi.login(payload.email, data.password);
     if (loginRes.ok) {
@@ -190,6 +240,7 @@ export function openAuthModal({ defaultTab = 'login', onSuccess, title } = {}) {
       close();
       if (typeof onSuccess === 'function') onSuccess({ user });
     } else {
+      // Si el auto-login falla, pasamos a la pestaña de login con el email ya cargado.
       switchTab(modalEl, 'login');
       const emailField = modalEl.querySelector('[data-form="login"] input[name="email"]');
       if (emailField) emailField.value = payload.email;
@@ -199,6 +250,12 @@ export function openAuthModal({ defaultTab = 'login', onSuccess, title } = {}) {
   return { close };
 }
 
+/**
+ * Azúcar sintáctico sobre openAuthModal para los casos donde solo se quiere "exigir login"
+ * antes de continuar. Equivale a abrir el modal con un onSuccess.
+ * @param {Object} [opts] - mismas opciones que openAuthModal.
+ * @returns {{close: Function}}
+ */
 export function requireLogin({ onSuccess, defaultTab = 'login', title } = {}) {
   return openAuthModal({ defaultTab, onSuccess, title });
 }

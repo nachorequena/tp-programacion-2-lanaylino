@@ -1,3 +1,11 @@
+/**
+ * pago.js — Checkout simulado (pago.html).
+ *
+ * Requiere sesión. Muestra el resumen del carrito (agrupado) y un formulario de pago:
+ * transferencia (sin datos extra) o débito/crédito (pide datos de tarjeta, validados en
+ * el cliente). NO hay transacción real: al confirmar muestra "Pago aprobado", vacía el
+ * carrito (eliminarProductoCarrito por cada fila) y vuelve al catálogo.
+ */
 import { carritoApi } from '../api/carrito.api.js';
 import { isLogged, getUser } from '../components/auth-guard.js';
 import { openAuthModal } from '../components/auth-modal.js';
@@ -6,12 +14,19 @@ import { toast } from '../components/toast.js';
 import { escapeHTML, formatPrice, imageOrPlaceholder } from '../utils/format.js';
 
 const root = document.querySelector('[data-root]');
+// Estado del checkout: ítems del carrito agrupados, total y método de pago elegido.
 const state = {
   items: [],
   total: 0,
   metodo: 'transferencia',
 };
 
+/**
+ * Agrupa las filas del carrito por variante (idInventario), igual que en carrito.js:
+ * cuenta cantidad y guarda los idCarrito para poder vaciar el carrito al pagar.
+ * @param {Array} rows
+ * @returns {Array} variantes con cantidad e idCarritos.
+ */
 function groupByInventario(rows) {
   const map = new Map();
   for (const r of rows) {
@@ -35,6 +50,7 @@ function groupByInventario(rows) {
   return [...map.values()];
 }
 
+/** Estado "sin sesión": invita a loguear y reintenta cargar el checkout al hacerlo. */
 function renderLoginRequired() {
   root.innerHTML = `
     <div class="empty-state">
@@ -51,6 +67,7 @@ function renderLoginRequired() {
   if (window.lucide) window.lucide.createIcons({ nameAttr: 'data-lucide' });
 }
 
+/** Estado "carrito vacío": no hay nada para pagar, invita a volver al catálogo. */
 function renderEmpty() {
   root.innerHTML = `
     <div class="empty-state">
@@ -65,6 +82,10 @@ function renderEmpty() {
   if (window.lucide) window.lucide.createIcons({ nameAttr: 'data-lucide' });
 }
 
+/**
+ * Pinta la pantalla de checkout: el formulario de pago (método + datos de tarjeta) a la
+ * izquierda y el resumen del pedido a la derecha. Luego engancha los eventos con bindFormEvents.
+ */
 function renderCheckout() {
   const totalUnits = state.items.reduce((acc, it) => acc + it.cantidad, 0);
 
@@ -174,6 +195,12 @@ function renderCheckout() {
   if (window.lucide) window.lucide.createIcons({ nameAttr: 'data-lucide' });
 }
 
+/**
+ * Valida el formulario de pago. Por transferencia siempre es válido; con tarjeta exige
+ * número (13-19 dígitos), vencimiento MM/AA, CVV (3-4 dígitos) y nombre. Se usa para
+ * habilitar/deshabilitar el botón de pagar y para frenar el submit.
+ * @returns {boolean}
+ */
 function isFormValid() {
   const cardFields = root.querySelector('[data-card-fields]');
   const submitBtn = root.querySelector('[data-submit]');
@@ -191,12 +218,17 @@ function isFormValid() {
   return true;
 }
 
+/** Habilita o deshabilita el botón de pagar según la validez actual del formulario. */
 function updateSubmitState() {
   const btn = root.querySelector('[data-submit]');
   if (!btn) return;
   btn.disabled = !isFormValid();
 }
 
+/**
+ * Conecta los eventos del formulario: cambio de método de pago (muestra/oculta los datos
+ * de tarjeta vs. la info de transferencia), revalidación en cada input y el submit.
+ */
 function bindFormEvents() {
   const form = root.querySelector('[data-payment-form]');
   const cardFields = root.querySelector('[data-card-fields]');
@@ -222,6 +254,13 @@ function bindFormEvents() {
   updateSubmitState();
 }
 
+/**
+ * Confirma el pago (simulado). Valida, muestra estado de procesando, espera un breve
+ * tiempo para simular la transacción, vacía el carrito (un eliminarProductoCarrito por cada
+ * fila de cada variante) y muestra el modal de éxito que devuelve al catálogo.
+ * No hay cobro ni creación de pedido real en el backend.
+ * @param {Event} e
+ */
 async function confirmPayment(e) {
   e.preventDefault();
   if (!isFormValid()) return;
@@ -230,8 +269,9 @@ async function confirmPayment(e) {
   submitBtn.innerHTML = '<i data-lucide="loader"></i> Procesando…';
   if (window.lucide) window.lucide.createIcons({ nameAttr: 'data-lucide' });
 
-  await new Promise((r) => setTimeout(r, 600));
+  await new Promise((r) => setTimeout(r, 600)); // simula el tiempo de procesamiento
 
+  // Vacía el carrito: una eliminación por cada fila (idCarrito) de cada variante.
   const user = getUser();
   const removals = state.items.flatMap((it) =>
     it.idCarritos.map(() => carritoApi.remove(user.id, it.idInventario)),
@@ -259,6 +299,11 @@ async function confirmPayment(e) {
   if (window.lucide) window.lucide.createIcons({ nameAttr: 'data-lucide' });
 }
 
+/**
+ * Punto de entrada. Sin sesión muestra el CTA de login. Con sesión trae el carrito; si está
+ * vacío muestra el estado vacío, y si tiene ítems los agrupa, calcula el total y renderiza
+ * el checkout.
+ */
 async function init() {
   if (!isLogged()) {
     renderLoginRequired();

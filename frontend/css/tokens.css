@@ -1,3 +1,11 @@
+/*
+ * tokens.css — Variables de diseño (design tokens).
+ *
+ * Define toda la paleta, tipografía, espaciados, radios, sombras y tiempos de transición
+ * como custom properties de CSS. Acá vive el sistema de temas: las variables de :root son
+ * el modo claro y [data-theme="dark"] las redefine para el modo oscuro. Cambiar un color
+ * de marca se hace en un solo lugar; el resto del CSS solo consume estas variables.
+ */
 :root,
 :root[data-theme="light"] {
   --color-bg: #F7F1E8;

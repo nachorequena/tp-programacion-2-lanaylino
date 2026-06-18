@@ -1,3 +1,12 @@
+/**
+ * admin.js — Panel de administración (admin.html). Solo rol "admin".
+ *
+ * Guard: sin sesión o sin rol admin muestra "acceso restringido". Tiene tres pestañas:
+ *   - Crear producto: cargarProducto y luego un crearInventario por cada variante cargada.
+ *   - Gestionar stock: lista productos, y al elegir uno edita el stock de cada variante
+ *     con modificarStock (el backend solo permite cambiar stock, no el resto de los datos).
+ *   - Categorías: crearCategoria e invalida el cache de categorías del header.
+ */
 import { isLogged, isAdmin } from '../components/auth-guard.js';
 import { productosApi } from '../api/productos.api.js';
 import { categoriasApi } from '../api/categorias.api.js';
@@ -6,14 +15,16 @@ import { escapeHTML, formatPrice, imageOrPlaceholder, capitalize } from '../util
 
 const root = document.querySelector('[data-root]');
 
+// Estado del panel: pestaña activa, datos cargados y borradores en edición.
 const state = {
-  tab: 'crear',
-  productos: [],
-  categorias: [],
-  draftVariants: [],
-  selectedProductId: null,
+  tab: 'crear',            // 'crear' | 'stock' | 'categorias'
+  productos: [],           // listado para la pestaña de stock
+  categorias: [],          // categorías para el select y la pestaña de categorías
+  draftVariants: [],       // variantes que se van agregando al crear un producto (aún sin guardar)
+  selectedProductId: null, // producto elegido en la pestaña de stock
 };
 
+/** Pantalla de acceso denegado para usuarios no admin. */
 function notAuthorized() {
   root.innerHTML = `
     <div class="empty-state">
@@ -26,6 +37,7 @@ function notAuthorized() {
   if (window.lucide) window.lucide.createIcons({ nameAttr: 'data-lucide' });
 }
 
+/** Devuelve el HTML de la barra de pestañas, marcando la activa según state.tab. */
 function renderTabs() {
   const tabs = [
     { key: 'crear', label: 'Crear producto', icon: 'package-plus' },
@@ -44,6 +56,7 @@ function renderTabs() {
   `;
 }
 
+/** Devuelve el HTML de la pestaña "Crear producto": formulario + tabla de variantes. */
 function renderCrearProducto() {
   const catOptions = state.categorias
     .map((c) => `<option value="${c.id_categoria}">${escapeHTML(c.nombre)}</option>`)
@@ -119,6 +132,7 @@ function renderCrearProducto() {
   `;
 }
 
+/** Devuelve el HTML de la tabla de variantes en borrador (las que se van a crear). */
 function renderVariantsTable() {
   if (state.draftVariants.length === 0) {
     return `<p class="form-field__hint">Aún no agregaste variantes. Necesitás al menos una.</p>`;
@@ -140,6 +154,7 @@ function renderVariantsTable() {
   `;
 }
 
+/** Vuelve a pintar solo la tabla de variantes (tras agregar o quitar una) y reengancha sus botones. */
 function rerenderVariants() {
   const box = root.querySelector('[data-variants-table]');
   if (box) {
@@ -149,6 +164,7 @@ function rerenderVariants() {
   }
 }
 
+/** Conecta el botón de borrar de cada fila de variante en borrador. */
 function bindVariantRowActions() {
   root.querySelectorAll('[data-remove-variant]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -159,11 +175,16 @@ function bindVariantRowActions() {
   });
 }
 
+/**
+ * Conecta la pestaña "Crear producto": el botón para agregar variantes al borrador (con
+ * validación y chequeo de combinación talle+color repetida) y el submit del formulario.
+ */
 function bindCrearProducto() {
   const form = root.querySelector('[data-create-form]');
   const errorEl = root.querySelector('[data-error]');
   const submitBtn = root.querySelector('[data-submit]');
 
+  // Agregar una variante (talle + color + stock) al borrador, validando antes.
   root.querySelector('[data-add-variant]').addEventListener('click', () => {
     const talle = root.querySelector('[data-v-talle]').value.trim();
     const color = root.querySelector('[data-v-color]').value.trim().toLowerCase();
@@ -185,6 +206,7 @@ function bindCrearProducto() {
 
   bindVariantRowActions();
 
+  // Submit: crea el producto y, con el id devuelto, crea cada variante de inventario.
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     errorEl.textContent = '';
@@ -197,6 +219,7 @@ function bindCrearProducto() {
     submitBtn.innerHTML = '<i data-lucide="loader"></i> Creando…';
     if (window.lucide) window.lucide.createIcons({ nameAttr: 'data-lucide' });
 
+    // Paso 1: crear el producto. El backend devuelve el idProducto recién creado.
     const payload = {
       nombre: data.nombre,
       descripcion: data.descripcion,
@@ -213,6 +236,7 @@ function bindCrearProducto() {
       errorEl.textContent = res.error || 'No pudimos crear el producto.';
       return;
     }
+    // Paso 2: crear todas las variantes en paralelo, asociadas a ese idProducto.
     const idProducto = res.data[0].idProducto;
     const inventarioResults = await Promise.all(
       state.draftVariants.map((v) =>
@@ -230,15 +254,17 @@ function bindCrearProducto() {
     } else {
       toast.success('Producto creado con sus variantes');
     }
+    // Limpia el borrador, invalida caches y salta a la pestaña de stock ya actualizada.
     state.draftVariants = [];
     state.productos = [];
-    sessionStorage.removeItem('lanaylino:categorias');
+    sessionStorage.removeItem('lanaylino:categorias'); // el header recalculará categorías
     state.tab = 'stock';
     await loadProductos();
     render();
   });
 }
 
+/** Devuelve el HTML de la pestaña "Gestionar stock": buscador + lista + panel de detalle. */
 function renderGestionarStock() {
   return `
     <div class="admin-section">
@@ -266,10 +292,16 @@ function renderGestionarStock() {
   `;
 }
 
+/**
+ * Conecta la pestaña "Gestionar stock": el buscador (filtra la lista en el cliente) y la
+ * selección de un producto (carga sus variantes en el panel de detalle).
+ */
 function bindGestionarStock() {
   const search = root.querySelector('[data-stock-search]');
   const listEl = root.querySelector('[data-products-list]');
 
+  // Pinta la lista de productos aplicando el texto del buscador. Se redefine como closure
+  // para reusarse en cada tecleo y al seleccionar (refresca el resaltado del activo).
   function renderList() {
     const q = search.value.trim().toLowerCase();
     const filtered = state.productos.filter((p) =>
@@ -301,6 +333,11 @@ function bindGestionarStock() {
   renderList();
 }
 
+/**
+ * Carga las variantes de un producto y arma el panel de detalle con un input de stock por
+ * fila y su botón guardar (cada uno llama a modificarStock para esa variante).
+ * @param {number} id - idProducto seleccionado.
+ */
 async function loadVariants(id) {
   const detailEl = root.querySelector('[data-product-detail]');
   detailEl.innerHTML = '<div class="spinner"></div>';
@@ -342,6 +379,7 @@ async function loadVariants(id) {
       </tbody>
     </table>
   `;
+  // Cada botón "Guardar" actualiza el stock de su fila (su idInventario) por separado.
   detailEl.querySelectorAll('[data-save-stock]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const row = btn.closest('[data-inv]');
@@ -361,6 +399,7 @@ async function loadVariants(id) {
   if (window.lucide) window.lucide.createIcons({ nameAttr: 'data-lucide' });
 }
 
+/** Devuelve el HTML de la pestaña "Categorías": formulario de alta + lista de existentes. */
 function renderCategorias() {
   return `
     <div class="admin-section">
@@ -391,6 +430,7 @@ function renderCategorias() {
   `;
 }
 
+/** Conecta el formulario de alta de categoría: crea, invalida cache y recarga la pestaña. */
 function bindCategorias() {
   const form = root.querySelector('[data-cat-form]');
   const errorEl = root.querySelector('[data-error]');
@@ -406,22 +446,28 @@ function bindCategorias() {
     }
     toast.success('Categoría creada');
     form.reset();
-    sessionStorage.removeItem('lanaylino:categorias');
+    sessionStorage.removeItem('lanaylino:categorias'); // el header recalculará categorías
     await loadCategorias();
     render();
   });
 }
 
+/** Carga el listado de productos en el estado (para la pestaña de stock). */
 async function loadProductos() {
   const res = await productosApi.list();
   state.productos = res.ok && Array.isArray(res.data) ? res.data : [];
 }
 
+/** Carga las categorías en el estado (para el select de crear y la lista de categorías). */
 async function loadCategorias() {
   const res = await categoriasApi.list();
   state.categorias = res.ok && Array.isArray(res.data) ? res.data : [];
 }
 
+/**
+ * Renderiza la pestaña activa: arma tabs + contenido, conecta el cambio de pestaña y luego
+ * engancha los eventos propios de esa pestaña. Se vuelve a llamar en cada navegación interna.
+ */
 function render() {
   let content;
   if (state.tab === 'crear') content = renderCrearProducto();
@@ -430,6 +476,7 @@ function render() {
 
   root.innerHTML = renderTabs() + content;
 
+  // Cambio de pestaña: actualiza el estado, limpia la selección y re-renderiza.
   root.querySelectorAll('[data-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.tab = btn.dataset.tab;
@@ -438,6 +485,7 @@ function render() {
     });
   });
 
+  // Engancha los eventos según la pestaña que se está mostrando.
   if (state.tab === 'crear') bindCrearProducto();
   else if (state.tab === 'stock') bindGestionarStock();
   else bindCategorias();
@@ -445,6 +493,10 @@ function render() {
   if (window.lucide) window.lucide.createIcons({ nameAttr: 'data-lucide' });
 }
 
+/**
+ * Punto de entrada. Guard: si no hay sesión o no es admin, muestra acceso restringido.
+ * Si pasa, carga productos y categorías en paralelo y renderiza el panel.
+ */
 async function init() {
   if (!isLogged() || !isAdmin()) {
     notAuthorized();

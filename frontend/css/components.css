@@ -1,3 +1,12 @@
+/*
+ * components.css — Estilos de los componentes reutilizables de UI.
+ *
+ * Piezas que aparecen en varias pantallas: botones, header (con buscador, menú de
+ * categorías, búsqueda móvil, hamburguesa y drawer lateral), footer, formularios, modal,
+ * toasts, chips, estados vacíos y spinner. Organizado por secciones comentadas; los
+ * estilos específicos de cada página viven en pages.css.
+ */
+
 /* ============ Buttons ============ */
 .btn {
   display: inline-flex;
@@ -705,6 +714,10 @@ textarea.form-control {
 }
 
 .nav-drawer {
+  /* Oculto por completo en desktop: el menú lateral es solo para móvil. Si solo se usara
+     translateX para sacarlo de pantalla, en desktop generaría scroll horizontal y se vería.
+     Se vuelve a mostrar (display: flex) recién en el media query de ≤768px. */
+  display: none;
   position: fixed;
   top: 0;
   right: 0;
@@ -712,7 +725,6 @@ textarea.form-control {
   height: 100vh;
   background-color: var(--color-bg);
   z-index: calc(var(--z-modal) + 10);
-  display: flex;
   flex-direction: column;
   transform: translateX(100%);
   transition: transform var(--transition-slow);
@@ -726,6 +738,8 @@ textarea.form-control {
 }
 
 .nav-drawer__overlay {
+  /* También oculto en desktop, por la misma razón. */
+  display: none;
   position: fixed;
   inset: 0;
   background-color: var(--color-overlay);
@@ -905,6 +919,14 @@ textarea.form-control {
 @media (max-width: 768px) {
   .site-header__hamburger {
     display: inline-flex;
+  }
+
+  /* Recién acá el drawer y su overlay existen (en móvil). El JS los muestra con data-open. */
+  .nav-drawer {
+    display: flex;
+  }
+  .nav-drawer__overlay {
+    display: block;
   }
 
   /* Items que se mueven al drawer */

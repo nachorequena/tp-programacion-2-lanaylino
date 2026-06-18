@@ -1,3 +1,12 @@
+/**
+ * producto.js — Detalle de un producto (producto.html?id=N).
+ *
+ * Lee el id del query string y trae todas las variantes con obtenerDatosProducto.
+ * Arma selectores de talle y, según el talle elegido, los colores disponibles; muestra
+ * el stock de la variante seleccionada y deshabilita la compra si es 0.
+ * Incluye simulador de cuotas (1/3/6/9/12 sin interés), agregar al carrito y favorito.
+ * Las acciones que requieren sesión abren el auth-modal y se reanudan tras loguear.
+ */
 import { productosApi } from '../api/productos.api.js';
 import { carritoApi } from '../api/carrito.api.js';
 import { favoritosApi } from '../api/favoritos.api.js';
@@ -6,24 +15,35 @@ import { openAuthModal } from '../components/auth-modal.js';
 import { toast } from '../components/toast.js';
 import { escapeHTML, formatPrice, imageOrPlaceholder, uniq, capitalize } from '../utils/format.js';
 
+// Opciones de cuotas sin interés que ofrece el simulador.
 const CUOTAS = [1, 3, 6, 9, 12];
 
+// Estado de la página: el producto, sus variantes y lo que el usuario tiene seleccionado.
 const state = {
   product: null,
-  variants: [],
-  talles: [],
-  coloresPorTalle: new Map(),
+  variants: [],                  // [{talle, color, stock, idInventario}]
+  talles: [],                    // talles únicos
+  coloresPorTalle: new Map(),    // talle -> colores disponibles para ese talle
   selected: { talle: null, color: null },
   cuotas: 3,
   esFavorito: false,
 };
 
+/**
+ * Lee y valida el id del producto del query string (?id=N).
+ * @returns {number|null} id positivo o null si no es válido.
+ */
 function getIdFromUrl() {
   const p = new URLSearchParams(location.search);
   const id = Number(p.get('id'));
   return Number.isFinite(id) && id > 0 ? id : null;
 }
 
+/**
+ * Devuelve la variante (talle+color) actualmente seleccionada, o null si falta elegir.
+ * Es la base para saber el stock y qué idInventario agregar al carrito.
+ * @returns {Object|null}
+ */
 function currentVariant() {
   if (!state.selected.talle || !state.selected.color) return null;
   return state.variants.find(
@@ -31,6 +51,7 @@ function currentVariant() {
   ) || null;
 }
 
+/** Pinta un estado de error (producto inexistente o sin inventario) con link al catálogo. */
 function renderError(message) {
   const root = document.querySelector('[data-product-root]');
   root.innerHTML = `
@@ -44,6 +65,10 @@ function renderError(message) {
   if (window.lucide) window.lucide.createIcons({ nameAttr: 'data-lucide' });
 }
 
+/**
+ * Pinta toda la ficha del producto (galería, info, selectores, cuotas y acciones) y luego
+ * delega en las funciones de render parcial y bindActions para la parte interactiva.
+ */
 function renderProduct() {
   const { product, talles, esFavorito } = state;
   const root = document.querySelector('[data-product-root]');
@@ -121,6 +146,10 @@ function renderProduct() {
   if (window.lucide) window.lucide.createIcons({ nameAttr: 'data-lucide' });
 }
 
+/**
+ * Renderiza los chips de talle. Al elegir uno, ajusta los colores disponibles para ese
+ * talle (si el color actual ya no existe, pasa al primero disponible) y refresca stock.
+ */
 function renderTalleChips() {
   const box = document.querySelector('[data-talle-chips]');
   box.innerHTML = state.talles.map((t) => `
@@ -142,6 +171,10 @@ function renderTalleChips() {
   });
 }
 
+/**
+ * Renderiza los chips de color según el talle elegido (o todos si no hay talle).
+ * Al elegir un color, actualiza el stock mostrado.
+ */
 function renderColorChips() {
   const box = document.querySelector('[data-color-chips]');
   const colors = state.selected.talle
@@ -165,6 +198,11 @@ function renderColorChips() {
   });
 }
 
+/**
+ * Muestra la disponibilidad de la variante seleccionada y habilita/deshabilita el botón
+ * de agregar: sin selección completa -> deshabilitado; stock 0 -> "Sin stock"; con stock
+ * -> cantidad disponible y botón activo.
+ */
 function renderStock() {
   const v = currentVariant();
   const box = document.querySelector('[data-stock]');
@@ -189,6 +227,10 @@ function renderStock() {
   }
 }
 
+/**
+ * Renderiza el simulador de cuotas: divide el precio por la cantidad elegida (sin interés)
+ * y muestra el valor de cada cuota. Los pills permiten cambiar la cantidad.
+ */
 function renderCuotas() {
   const display = document.querySelector('[data-cuotas-display]');
   const total = Number(state.product.precio) || 0;
@@ -210,6 +252,10 @@ function renderCuotas() {
   });
 }
 
+/**
+ * Agrega la variante seleccionada al carrito. Si no hay variante válida o sin stock, no
+ * hace nada. Si no hay sesión, abre el auth-modal y reintenta esta misma acción al loguear.
+ */
 async function addCurrentToCart() {
   const v = currentVariant();
   if (!v || v.stock <= 0) return;
@@ -229,6 +275,10 @@ async function addCurrentToCart() {
   if (res.ok) toast.success('Producto agregado al carrito');
 }
 
+/**
+ * Marca o desmarca el producto como favorito (según el estado actual). Sin sesión abre el
+ * auth-modal y reintenta al loguear. Actualiza el botón sin recargar la página.
+ */
 async function toggleFavorite() {
   if (!isLogged()) {
     openAuthModal({
@@ -252,11 +302,16 @@ async function toggleFavorite() {
   toast.success(state.esFavorito ? 'Agregado a favoritos' : 'Quitado de favoritos');
 }
 
+/** Conecta los botones de agregar al carrito y de favorito a sus handlers. */
 function bindActions() {
   document.querySelector('[data-add-cart]')?.addEventListener('click', addCurrentToCart);
   document.querySelector('[data-fav-toggle]')?.addEventListener('click', toggleFavorite);
 }
 
+/**
+ * Consulta si este producto está entre los favoritos del usuario y actualiza state.esFavorito.
+ * No hace nada si no hay sesión o todavía no se cargó el producto.
+ */
 async function checkFavorite() {
   if (!isLogged() || !state.product) return;
   const user = getUser();
@@ -266,6 +321,11 @@ async function checkFavorite() {
   }
 }
 
+/**
+ * Punto de entrada. Lee el id de la URL, trae todas las variantes (una fila por talle/color),
+ * arma el producto y los índices de talles/colores, preselecciona el primer talle y color,
+ * verifica si es favorito y finalmente renderiza la ficha.
+ */
 async function init() {
   const id = getIdFromUrl();
   if (!id) {
@@ -311,6 +371,8 @@ async function init() {
   renderProduct();
 }
 
+// Al cambiar la sesión (ej: login desde el modal) re-chequea el favorito y actualiza el botón
+// sin re-renderizar toda la ficha (para no perder el talle/color que el usuario ya eligió).
 document.addEventListener('authchange', () => {
   checkFavorite().then(() => {
     const btn = document.querySelector('[data-fav-toggle]');

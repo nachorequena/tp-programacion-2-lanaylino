@@ -1,4 +1,9 @@
 <!DOCTYPE html>
+<!--
+  index.html — Página de inicio / catálogo público.
+  Hero de marca + grilla de productos con filtros (género, categoría, color) y buscador.
+  Es la pantalla principal: accesible sin sesión. Lógica en js/pages/catalogo.js.
+-->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -77,6 +82,48 @@
         </div>
         <div class="hero__art" aria-hidden="true">
           <img src="assets/placeholder.svg" alt="" />
+        </div>
+      </div>
+    </section>
+
+    <section id="historia" class="historia">
+      <div class="container historia__inner">
+        <div class="historia__text">
+          <span class="historia__eyebrow">Nuestra historia</span>
+          <h2 class="historia__title">De un telar artesanal a tu guardarropa</h2>
+          <p class="historia__lead">
+            Lana &amp; Lino nació en un pequeño taller, con la idea simple de hacer ropa
+            que dure. Trabajamos fibras naturales —lana cruda y lino orgánico— en cortes
+            atemporales, pensados para acompañarte temporada tras temporada.
+          </p>
+          <p class="historia__lead">
+            Cada prenda pasa por manos que conocen el oficio: seleccionamos materiales
+            nobles, cuidamos las terminaciones y producimos en cantidades chicas para
+            mantener la calidad. Menos, pero mejor hecho.
+          </p>
+          <div class="historia__values">
+            <div class="historia__value">
+              <i data-lucide="leaf"></i>
+              <div>
+                <h3>Materiales nobles</h3>
+                <p>Fibras naturales, sin atajos.</p>
+              </div>
+            </div>
+            <div class="historia__value">
+              <i data-lucide="scissors"></i>
+              <div>
+                <h3>Hecho con oficio</h3>
+                <p>Producción artesanal y en pequeña escala.</p>
+              </div>
+            </div>
+            <div class="historia__value">
+              <i data-lucide="heart-handshake"></i>
+              <div>
+                <h3>Para que dure</h3>
+                <p>Diseño atemporal, pensado a largo plazo.</p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>

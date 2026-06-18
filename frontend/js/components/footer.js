@@ -1,3 +1,14 @@
+/**
+ * footer.js — Pie de página compartido por todas las pantallas.
+ *
+ * Contenido estático (marca, contacto, redes). Se inyecta con renderFooter('#site-footer')
+ * y luego inicializa los iconos de Lucide. El año del copyright se calcula solo.
+ */
+/**
+ * Devuelve el HTML del footer (marca, contacto, redes y línea inferior con el año actual).
+ * Es contenido fijo; no depende de sesión ni de datos del backend.
+ * @returns {string}
+ */
 function buildFooterHTML() {
   return `
     <div class="container">
@@ -54,6 +65,11 @@ function buildFooterHTML() {
   `;
 }
 
+/**
+ * Inyecta el footer en el contenedor indicado, le pone la clase de estilo y crea los
+ * iconos de Lucide. Cada página la llama una vez al cargar.
+ * @param {string} [targetSelector='#site-footer'] - selector del contenedor destino.
+ */
 export function renderFooter(targetSelector = '#site-footer') {
   const target = document.querySelector(targetSelector);
   if (!target) return;

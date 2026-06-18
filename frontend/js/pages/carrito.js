@@ -1,12 +1,21 @@
+/**
+ * carrito.js — Página del carrito (carrito.html).
+ *
+ * Requiere sesión. El backend guarda una fila por unidad agregada, así que acá se
+ * agrupan las filas con el mismo idInventario (groupByInventario) para mostrar "x N" y
+ * calcular subtotales. Quitar una variante repite eliminarProductoCarrito por cada fila
+ * de esa variante. "Ir a pagar" lleva a pago.html.
+ */
 import { carritoApi } from '../api/carrito.api.js';
 import { isLogged, getUser } from '../components/auth-guard.js';
 import { openAuthModal } from '../components/auth-modal.js';
 import { toast } from '../components/toast.js';
 import { escapeHTML, formatPrice, imageOrPlaceholder } from '../utils/format.js';
 
-const root = document.querySelector('[data-root]');
-const meta = document.querySelector('[data-meta]');
+const root = document.querySelector('[data-root]'); // contenedor del carrito / estados
+const meta = document.querySelector('[data-meta]'); // texto con la cantidad de ítems
 
+/** Estado "sin sesión": invita a loguear y reintenta cargar el carrito al hacerlo. */
 function renderLoginRequired() {
   meta.textContent = '';
   root.innerHTML = `
@@ -25,6 +34,7 @@ function renderLoginRequired() {
   if (window.lucide) window.lucide.createIcons({ nameAttr: 'data-lucide' });
 }
 
+/** Estado "carrito vacío": invita a ir al catálogo. */
 function renderEmpty() {
   meta.textContent = 'Tu carrito está vacío.';
   root.innerHTML = `
@@ -40,6 +50,13 @@ function renderEmpty() {
   if (window.lucide) window.lucide.createIcons({ nameAttr: 'data-lucide' });
 }
 
+/**
+ * Agrupa las filas crudas del carrito por variante (idInventario). El backend guarda una
+ * fila por unidad, así que esto cuenta la cantidad y junta los idCarrito de cada variante
+ * (necesarios para poder borrarlas todas después).
+ * @param {Array} rows - filas tal cual las devuelve obtenerProductosCarrito.
+ * @returns {Array} una entrada por variante, con `cantidad` y `idCarritos`.
+ */
 function groupByInventario(rows) {
   const map = new Map();
   for (const r of rows) {
@@ -63,6 +80,11 @@ function groupByInventario(rows) {
   return [...map.values()];
 }
 
+/**
+ * Pinta el carrito: lista de filas (una por variante, con cantidad y subtotal) más el
+ * panel de resumen con el total y el botón "Ir a pagar". Cada fila tiene su botón quitar.
+ * @param {Array} items - variantes ya agrupadas por groupByInventario.
+ */
 function renderCart(items) {
   const total = items.reduce((acc, it) => acc + it.precio * it.cantidad, 0);
   const totalUnits = items.reduce((acc, it) => acc + it.cantidad, 0);
@@ -134,6 +156,12 @@ function renderCart(items) {
   if (window.lucide) window.lucide.createIcons({ nameAttr: 'data-lucide' });
 }
 
+/**
+ * Quita por completo una variante del carrito. Como el backend guardó una fila por unidad,
+ * dispara un eliminarProductoCarrito por cada idCarrito de esa variante (en paralelo) y
+ * después recarga el carrito. Avisa si alguna eliminación falló.
+ * @param {Object} item - variante agrupada (incluye idCarritos).
+ */
 async function removeAllOfVariant(item) {
   const user = getUser();
   const row = root.querySelector(`[data-inv="${item.idInventario}"]`);
@@ -152,6 +180,10 @@ async function removeAllOfVariant(item) {
   await init();
 }
 
+/**
+ * Punto de entrada. Sin sesión muestra el CTA de login. Con sesión trae el carrito,
+ * y si tiene filas las agrupa y renderiza; si está vacío, muestra el estado vacío.
+ */
 async function init() {
   if (!isLogged()) {
     renderLoginRequired();
@@ -176,5 +208,6 @@ async function init() {
   renderCart(grouped);
 }
 
+// Recargar al cambiar la sesión (ej: login desde el modal) y al iniciar la página.
 document.addEventListener('authchange', init);
 init();

@@ -1,3 +1,13 @@
+/**
+ * catalogo.js — Lógica del catálogo público (index.html).
+ *
+ * Carga los productos con obtenerProductos y los pinta en una grilla de product-cards.
+ * Filtros (sin recargar): género y categoría se derivan del propio listado; los colores
+ * se cargan aparte con obtenerDatosProducto de cada producto (cacheados) y se aplican
+ * sobre la grilla. El estado de filtros se refleja en el query string de la URL.
+ *
+ * Sin sesión: marcar favorito abre el auth-modal. "Elegir" lleva al detalle del producto.
+ */
 import { productosApi } from '../api/productos.api.js';
 import { favoritosApi } from '../api/favoritos.api.js';
 import { createProductCard } from '../components/product-card.js';
@@ -6,6 +16,8 @@ import { isLogged, getUser } from '../components/auth-guard.js';
 import { toast } from '../components/toast.js';
 import { uniq, capitalize, escapeHTML } from '../utils/format.js';
 
+// Mapa de nombre de color -> hex, para pintar el "swatch" de los filtros de color.
+// Si un color no está acá, se usa un tono neutro de la paleta.
 const COLOR_HEX = {
   rojo: '#C44A4A', azul: '#3B5BAA', negro: '#1F1B18', blanco: '#F7F1E8',
   verde: '#4F7A55', amarillo: '#D9B144', rosa: '#D88AAB', gris: '#9A938B',
@@ -14,19 +26,26 @@ const COLOR_HEX = {
   camel: '#C9A77D', verdeagua: '#7CC2B6',
 };
 
+// Estado de la página de catálogo.
 const state = {
-  products: [],
-  filters: { q: '', genero: '', categoria: '', color: '' },
-  favoritos: new Set(),
-  colorByProduct: new Map(),
-  colorsLoaded: false,
+  products: [],                              // listado de productos (obtenerProductos)
+  filters: { q: '', genero: '', categoria: '', color: '' }, // filtros activos
+  favoritos: new Set(),                      // IDs de productos en favoritos del usuario
+  colorByProduct: new Map(),                 // idProducto -> colores (se carga aparte)
+  colorsLoaded: false,                       // si ya terminó la carga de colores
 };
 
+/**
+ * Traduce un nombre de color a un valor CSS para el swatch del filtro.
+ * @param {string} name
+ * @returns {string} hex conocido o variable de color neutra.
+ */
 function cssColor(name) {
   const key = String(name || '').toLowerCase().replace(/\s+/g, '');
   return COLOR_HEX[key] || 'var(--color-accent-soft)';
 }
 
+/** Lee los filtros iniciales del query string (permite links directos a una búsqueda/categoría). */
 function readUrlFilters() {
   const p = new URLSearchParams(location.search);
   state.filters.q = (p.get('q') || '').trim();
@@ -35,6 +54,7 @@ function readUrlFilters() {
   state.filters.color = p.get('color') || '';
 }
 
+/** Refleja los filtros activos en la URL (sin recargar) para poder compartir/recargar el estado. */
 function pushUrl() {
   const p = new URLSearchParams();
   Object.entries(state.filters).forEach(([k, v]) => {
@@ -44,6 +64,11 @@ function pushUrl() {
   history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
 }
 
+/**
+ * Aplica los filtros activos sobre los productos en memoria (todo del lado cliente).
+ * El color requiere los datos de inventario cargados en colorByProduct.
+ * @returns {Array} productos que pasan todos los filtros.
+ */
 function applyFilters() {
   const { q, genero, categoria, color } = state.filters;
   const needle = q.toLowerCase();
@@ -59,10 +84,17 @@ function applyFilters() {
   });
 }
 
+/** Click en "Elegir" de una card: lleva al detalle del producto (donde se elige variante). */
 async function handleAddToCart(producto) {
   window.location.href = `producto.html?id=${producto.idProducto}`;
 }
 
+/**
+ * Click en el corazón de una card. Sin sesión abre el auth-modal. Con sesión, alterna el
+ * favorito con UI optimista (pinta el cambio al instante y lo revierte si el backend falla).
+ * @param {Object} producto
+ * @param {HTMLElement} btnEl - botón del corazón.
+ */
 async function handleFavorite(producto, btnEl) {
   if (!isLogged()) {
     openAuthModal({
@@ -91,6 +123,11 @@ async function handleFavorite(producto, btnEl) {
   toast.success(isFav ? 'Quitado de favoritos' : 'Agregado a favoritos');
 }
 
+/**
+ * Pinta la grilla de productos aplicando los filtros. Maneja tres casos: catálogo vacío
+ * (no hay productos cargados), sin resultados (los filtros no matchean) y la grilla normal.
+ * Actualiza el contador de resultados.
+ */
 function renderGrid() {
   const grid = document.querySelector('[data-grid]');
   const meta = document.querySelector('[data-grid-meta]');
@@ -131,6 +168,15 @@ function renderGrid() {
   if (window.lucide) window.lucide.createIcons({ nameAttr: 'data-lucide' });
 }
 
+/**
+ * Helper genérico que renderiza un grupo de chips de filtro dentro de un contenedor.
+ * Marca como activo el que coincide con activeValue y llama a onSelect con el valor clickeado.
+ * @param {HTMLElement} target - contenedor donde inyectar los chips.
+ * @param {string[]} items - valores a mostrar.
+ * @param {string} activeValue - valor actualmente seleccionado.
+ * @param {(value:string) => void} onSelect - callback al clickear un chip.
+ * @param {{withSwatch?: boolean}} [opts] - si true, agrega el cuadradito de color (para colores).
+ */
 function renderChipsInto(target, items, activeValue, onSelect, { withSwatch = false } = {}) {
   target.innerHTML = items.map((it) => {
     const active = it === activeValue ? 'true' : 'false';
@@ -144,6 +190,11 @@ function renderChipsInto(target, items, activeValue, onSelect, { withSwatch = fa
   });
 }
 
+/**
+ * Renderiza los tres grupos de filtros (género, categoría, color) derivando las opciones
+ * de los productos en memoria. Cada selección alterna el filtro (volver a clickear lo quita),
+ * re-renderiza filtros + grilla y sincroniza la URL. También arma el título de resultados.
+ */
 function renderFilters() {
   const generos = uniq(state.products.map((p) => p.genero)).sort();
   const categorias = uniq(state.products.map((p) => p.categoria)).sort();
@@ -201,6 +252,7 @@ function renderFilters() {
   if (titleEl) titleEl.textContent = titleParts.length ? `Resultados · ${titleParts.join(' · ')}` : 'Nuestros productos';
 }
 
+/** Limpia todos los filtros y vuelve a pintar filtros, grilla y URL. */
 function resetFilters() {
   state.filters = { q: '', genero: '', categoria: '', color: '' };
   renderFilters();
@@ -208,6 +260,10 @@ function resetFilters() {
   pushUrl();
 }
 
+/**
+ * Carga en state.favoritos los IDs de productos marcados por el usuario (para pintar los
+ * corazones activos). Si no hay sesión, deja el set vacío.
+ */
 async function loadFavorites() {
   state.favoritos = new Set();
   if (!isLogged()) return;
@@ -218,6 +274,11 @@ async function loadFavorites() {
   }
 }
 
+/**
+ * Carga los colores de cada producto pidiendo su detalle en paralelo (obtenerProductos no
+ * trae colores). Se ejecuta después del render inicial para no bloquear la primera pintura;
+ * al terminar re-renderiza los filtros y, si había un filtro de color activo, la grilla.
+ */
 async function loadInventoryColors() {
   if (state.colorsLoaded || state.products.length === 0) return;
   const results = await Promise.all(
@@ -234,6 +295,11 @@ async function loadInventoryColors() {
   if (state.filters.color) renderGrid();
 }
 
+/**
+ * Punto de entrada. Lee filtros de la URL, carga productos y favoritos en paralelo, pinta
+ * filtros + grilla, conecta el botón de limpiar y el toggle de filtros (móvil) y lanza la
+ * carga diferida de colores.
+ */
 async function init() {
   readUrlFilters();
   const grid = document.querySelector('[data-grid]');
@@ -263,10 +329,11 @@ async function init() {
   const clearBtn = document.querySelector('[data-clear-filters]');
   if (clearBtn) clearBtn.addEventListener('click', resetFilters);
 
+  // Botón "Filtros" (solo visible en móvil): muestra/oculta el panel, que arranca colapsado.
   const filtersToggle = document.querySelector('[data-filters-toggle]');
   const filtersPanel = document.querySelector('[data-filters-panel]');
   if (filtersToggle && filtersPanel) {
-    // Start collapsed on mobile
+    // En pantallas chicas, los filtros arrancan ocultos.
     if (window.innerWidth <= 880) {
       filtersPanel.setAttribute('data-open', 'false');
     }
@@ -281,6 +348,7 @@ async function init() {
   loadInventoryColors();
 }
 
+// Al cambiar la sesión, recargar favoritos y re-pintar la grilla (corazones actualizados).
 document.addEventListener('authchange', async () => {
   await loadFavorites();
   renderGrid();
